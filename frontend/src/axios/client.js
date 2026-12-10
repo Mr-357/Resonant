@@ -44,6 +44,15 @@ apiClient.interceptors.response.use(
 // Export apiClient as named export for use in components
 export { apiClient }
 
+// The backend expects canonical UUIDs for resource path parameters.
+// Validate at the API boundary, regardless of where an ID originated.
+const uuidPathSegment = (id) => {
+  if (typeof id !== 'string' || id.length !== 36 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new TypeError('Invalid resource ID: expected a UUID')
+  }
+  return encodeURIComponent(id)
+}
+
 // Auth endpoints
 export const authAPI = {
   register: (username, email, password) =>
@@ -58,51 +67,51 @@ export const serverAPI = {
   listAll: () => apiClient.get('/api/servers/all'),
   create: (name, description = '') =>
     apiClient.post('/api/servers', { name, description }),
-  get: (serverId) => apiClient.get(`/api/servers/${encodeURIComponent(serverId)}`),
-  update: (serverId, name, description) =>
-    apiClient.put(`/api/servers/${encodeURIComponent(serverId)}`, { name, description }),
-  delete: (serverId) => apiClient.delete(`/api/servers/${encodeURIComponent(serverId)}`),
-  join: (serverId) => apiClient.post(`/api/servers/${encodeURIComponent(serverId)}/join`),
-  leave: (serverId) => apiClient.post(`/api/servers/${encodeURIComponent(serverId)}/leave`),
-  addMember: (serverId, userId) =>
-    apiClient.post(`/api/servers/${encodeURIComponent(serverId)}/members`, { userId }),
-  removeMember: (serverId, userId) =>
-    apiClient.delete(`/api/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(userId)}`),
-  banMember: (serverId, userId, duration) =>
-    apiClient.post(`/api/servers/${encodeURIComponent(serverId)}/bans/${encodeURIComponent(userId)}`, { duration }),
-  unbanMember: (serverId, userId) =>
-    apiClient.delete(`/api/servers/${encodeURIComponent(serverId)}/bans/${encodeURIComponent(userId)}`),
-  getBannedMembers: (serverId) => apiClient.get(`/api/servers/${encodeURIComponent(serverId)}/bans`),
-  getMembers: (serverId) => apiClient.get(`/api/servers/${encodeURIComponent(serverId)}/members`),
+  get: async (serverId) => apiClient.get(`/api/servers/${uuidPathSegment(serverId)}`),
+  update: async (serverId, name, description) =>
+    apiClient.put(`/api/servers/${uuidPathSegment(serverId)}`, { name, description }),
+  delete: async (serverId) => apiClient.delete(`/api/servers/${uuidPathSegment(serverId)}`),
+  join: async (serverId) => apiClient.post(`/api/servers/${uuidPathSegment(serverId)}/join`),
+  leave: async (serverId) => apiClient.post(`/api/servers/${uuidPathSegment(serverId)}/leave`),
+  addMember: async (serverId, userId) =>
+    apiClient.post(`/api/servers/${uuidPathSegment(serverId)}/members`, { userId }),
+  removeMember: async (serverId, userId) =>
+    apiClient.delete(`/api/servers/${uuidPathSegment(serverId)}/members/${uuidPathSegment(userId)}`),
+  banMember: async (serverId, userId, duration) =>
+    apiClient.post(`/api/servers/${uuidPathSegment(serverId)}/bans/${uuidPathSegment(userId)}`, { duration }),
+  unbanMember: async (serverId, userId) =>
+    apiClient.delete(`/api/servers/${uuidPathSegment(serverId)}/bans/${uuidPathSegment(userId)}`),
+  getBannedMembers: async (serverId) => apiClient.get(`/api/servers/${uuidPathSegment(serverId)}/bans`),
+  getMembers: async (serverId) => apiClient.get(`/api/servers/${uuidPathSegment(serverId)}/members`),
 }
 
 // Channel endpoints
 export const channelAPI = {
-  list: (serverId) =>
-    apiClient.get(`/api/servers/${serverId}/channels`),
-  create: (serverId, name, description = '') =>
-    apiClient.post(`/api/servers/${serverId}/channels`, { name, description }),
-  get: (serverId, channelId) =>
-    apiClient.get(`/api/servers/${serverId}/channels/${channelId}`),
-  update: (serverId, channelId, name, description) =>
-    apiClient.put(`/api/servers/${serverId}/channels/${channelId}`, {
+  list: async (serverId) =>
+    apiClient.get(`/api/servers/${uuidPathSegment(serverId)}/channels`),
+  create: async (serverId, name, description = '') =>
+    apiClient.post(`/api/servers/${uuidPathSegment(serverId)}/channels`, { name, description }),
+  get: async (serverId, channelId) =>
+    apiClient.get(`/api/servers/${uuidPathSegment(serverId)}/channels/${uuidPathSegment(channelId)}`),
+  update: async (serverId, channelId, name, description) =>
+    apiClient.put(`/api/servers/${uuidPathSegment(serverId)}/channels/${uuidPathSegment(channelId)}`, {
       name,
       description,
     }),
-  delete: (serverId, channelId) =>
-    apiClient.delete(`/api/servers/${serverId}/channels/${channelId}`),
+  delete: async (serverId, channelId) =>
+    apiClient.delete(`/api/servers/${uuidPathSegment(serverId)}/channels/${uuidPathSegment(channelId)}`),
 }
 
 // Message endpoints
 export const messageAPI = {
-  list: (channelId, params = {}) =>
-    apiClient.get(`/api/channels/${encodeURIComponent(channelId)}/messages`, { params }),
-  create: (channelId, content) =>
-    apiClient.post(`/api/channels/${encodeURIComponent(channelId)}/messages`, { content }),
-  update: (channelId, messageId, content) =>
-    apiClient.patch(`/api/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}`, { content }),
-  delete: (channelId, messageId) =>
-    apiClient.delete(`/api/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}`),
+  list: async (channelId, params = {}) =>
+    apiClient.get(`/api/channels/${uuidPathSegment(channelId)}/messages`, { params }),
+  create: async (channelId, content) =>
+    apiClient.post(`/api/channels/${uuidPathSegment(channelId)}/messages`, { content }),
+  update: async (channelId, messageId, content) =>
+    apiClient.patch(`/api/channels/${uuidPathSegment(channelId)}/messages/${uuidPathSegment(messageId)}`, { content }),
+  delete: async (channelId, messageId) =>
+    apiClient.delete(`/api/channels/${uuidPathSegment(channelId)}/messages/${uuidPathSegment(messageId)}`),
 }
 
 export default apiClient

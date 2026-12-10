@@ -23,6 +23,14 @@ function App() {
     let retryTimeout
     let countdownInterval
 
+    const reportUnexpectedBackendError = (err) => {
+      console.error('Unexpected backend check failure:', err)
+      if (isMounted) {
+        setBackendError('Cannot connect to server.')
+        setIsLoading(true)
+      }
+    }
+
     const validateSession = async () => {
       const token = localStorage.getItem('token')
       const userStr = localStorage.getItem('currentUser')
@@ -75,7 +83,7 @@ function App() {
 
         const nextDelay = Math.min(delay * 1.5, 30000)
         retryTimeout = setTimeout(() => {
-          if (isMounted) checkBackend(nextDelay)
+          if (isMounted) checkBackend(nextDelay).catch(reportUnexpectedBackendError)
         }, delay)
       }
     }
@@ -111,7 +119,7 @@ function App() {
     }
 
     setIsSSLError(false)
-    checkBackend()
+    checkBackend().catch(reportUnexpectedBackendError)
     
     return () => {
       isMounted = false

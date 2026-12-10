@@ -7,15 +7,27 @@ const urlsToCache = [
   'index.css'
 ]
 
+// Keep cache writes in the fetch event's promise chain, but still serve the
+// network response if storage is unavailable.
+async function cacheResponse(key, response) {
+  try {
+    const clonedResponse = response.clone()
+    const cache = await caches.open(CACHE_NAME)
+    await cache.put(key, clonedResponse)
+  } catch (err) {
+    console.warn('Cache update error:', err)
+  }
+  return response
+}
+
 // Install event
 self.addEventListener('install', event => {
-  self.skipWaiting()
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return cache.addAll(urlsToCache).catch(err => {
         console.warn('Cache addAll error:', err)
       })
-    })
+    }).then(() => self.skipWaiting())
   )
 })
 
@@ -34,13 +46,7 @@ self.addEventListener('fetch', event => {
     if (event.request.mode === 'navigate') {
       event.respondWith(
         fetch(event.request)
-          .then(response => {
-            const clonedResponse = response.clone()
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put('index.html', clonedResponse)
-            })
-            return response
-          })
+          .then(response => cacheResponse('index.html', response))
           .catch(() => caches.match('index.html'))
       )
       return
@@ -52,13 +58,7 @@ self.addEventListener('fetch', event => {
         if (response) {
           return response
         }
-        return fetch(event.request).then(response => {
-          const clonedResponse = response.clone()
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, clonedResponse)
-          })
-          return response
-        })
+        return fetch(event.request).then(response => cacheResponse(event.request, response))
       })
     )
   }
