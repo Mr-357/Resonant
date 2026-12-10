@@ -33,7 +33,7 @@ export default function ServerList({ currentUser, activeServerId, onServerSelect
   const [showKickBanConfirm, setShowKickBanConfirm] = useState(null) // { type: 'kick' | 'ban', memberId: UUID, duration?: number }
 
   useEffect(() => {
-    fetchServers()
+    void fetchServers()
   }, [])
 
   const fetchServers = async () => {
@@ -78,7 +78,7 @@ export default function ServerList({ currentUser, activeServerId, onServerSelect
   }
 
   const handleOpenDiscovery = () => {
-    refreshDiscoveryList()
+    void refreshDiscoveryList()
     setShowDiscovery(true)
   }
 
@@ -408,7 +408,6 @@ export default function ServerList({ currentUser, activeServerId, onServerSelect
             value={newServerName}
             onChange={(e) => setNewServerName(e.target.value)}
             style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '3px', border: 'none', backgroundColor: 'var(--bg-tertiary)', color: 'white' }}
-            autoFocus
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <button type="button" onClick={() => setShowCreateModal(false)} style={{ padding: '8px 16px', borderRadius: '3px', border: 'none', cursor: 'pointer' }}>Cancel</button>

@@ -17,18 +17,19 @@ export default function ChannelList({ serverId, activeChannelId, onChannelSelect
 
   useEffect(() => {
     if (serverId) {
-      fetchChannels()
+      void fetchChannels()
     }
   }, [serverId])
 
   const fetchChannels = async () => {
     try {
       setLoading(true)
+      setServerOwnerId(null)
       const response = await channelAPI.list(serverId)
       setChannels(response.data)
       // Check owner for permissions
-      serverAPI.get(serverId)
-        .then(res => setServerOwnerId(res.data.owner?.id || res.data.ownerId))
+      const server = await serverAPI.get(serverId)
+      setServerOwnerId(server.data.owner?.id || server.data.ownerId)
     } catch (err) {
       console.error('Failed to fetch channels:', err)
     } finally {
@@ -149,10 +150,10 @@ export default function ChannelList({ serverId, activeChannelId, onChannelSelect
           <input 
             type="text" 
             placeholder="Channel name" 
+            aria-label="Channel name"
             value={newChannelName}
             onChange={(e) => setNewChannelName(e.target.value)}
             style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '3px', border: 'none', backgroundColor: 'var(--border-tertiary)', color: 'white' }}
-            autoFocus
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <button type="button" onClick={() => setShowCreateModal(false)} style={{ padding: '8px 16px', borderRadius: '3px', border: 'none', cursor: 'pointer' }}>Cancel</button>

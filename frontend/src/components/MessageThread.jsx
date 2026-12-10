@@ -25,7 +25,7 @@ export default function MessageThread({ serverId, channel, currentUser }) {
 
   useEffect(() => {
     if (serverId && channel?.id && isValidUUID(serverId) && isValidUUID(channel.id)) {
-      fetchMessages()
+      void fetchMessages()
       serverAPI.get(encodeURIComponent(serverId))
         .then(res => setServerOwnerId(res.data.owner?.id || res.data.ownerId))
         .catch(err => console.error("Failed to load server info", err))
@@ -230,9 +230,9 @@ export default function MessageThread({ serverId, channel, currentUser }) {
             {editingMessageId === message.id ? (
               <div className="edit-message-form">
                 <input 
+                  aria-label="Edit message"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  autoFocus
                 />
                 <button onClick={() => saveEdit(message.id)}>Save</button>
                 <button onClick={cancelEdit} className="cancel">Cancel</button>
