@@ -180,16 +180,15 @@ jobs:
 
 
     
-  release-pages:
+  build-pages:
       needs: release
       runs-on: ubuntu-latest
       permissions:
         contents: read
-        pages: write
-        id-token: write
+        pages: read
       environment:
         name: github-pages
-        url: ${{ steps.pages-deploy.outputs.page_url }}
+        deployment: false
 
       steps:
         - name: Checkout Code
@@ -214,12 +213,21 @@ jobs:
           uses: actions/configure-pages@v5
 
         - name: Upload static files as artifact
-          id: deployment
-          uses: actions/upload-pages-artifact@v5 # or specific "vX.X.X" version tag for this action
+          uses: actions/upload-pages-artifact@v5
           with:
             path: frontend/dist
 
-
+  release-pages:
+      needs: build-pages
+      runs-on: ubuntu-latest
+      permissions:
+        contents: read
+        pages: write
+        id-token: write
+      environment:
+        name: github-pages
+        url: ${{ steps.pages-deploy.outputs.page_url }}
+      steps:
         - name: Deploy to GitHub Pages
           id: pages-deploy
           uses: actions/deploy-pages@v5
